@@ -1,0 +1,76 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pipeline-mcp"
+version = "0.1.0"
+description = "Self-healing pipeline AI agents — detect, diagnose, fix and resume failed pipelines of any application. Provider-agnostic, MCP-native, open source."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "pipeline-mcp contributors" }]
+keywords = ["self-healing", "pipeline", "mcp", "ai-agents", "observability", "resilience"]
+
+dependencies = [
+    "pydantic>=2.7",
+    "pydantic-settings>=2.2",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "aiosqlite>=0.20",
+]
+
+[project.scripts]
+tryn = "tryn.cli:main"
+
+[project.optional-dependencies]
+# Resilience / external-call hardening (used from P6 onward)
+resilience = ["tenacity>=8.3"]
+# Bring-your-own-model LLM layer (P2).
+# LiteLLM gives one API for OpenAI/Anthropic/Gemini/Groq/OpenRouter/Ollama with
+# built-in retries, fallbacks and cost tracking. Instructor coerces model output
+# into validated Pydantic structures (the typed Diagnosis contract).
+llm = ["litellm>=1.40", "instructor>=1.3"]
+# Observability (P1b)
+otel = [
+    "opentelemetry-api>=1.25",
+    "opentelemetry-sdk>=1.25",
+    "opentelemetry-exporter-otlp>=1.25",
+    "opentelemetry-instrumentation-fastapi>=0.46b0",
+    "opentelemetry-instrumentation-httpx>=0.46b0",
+]
+# API / MCP server (P3)
+server = ["fastapi>=0.111", "uvicorn>=0.30", "httpx>=0.27", "mcp>=1.0"]
+# Knowledge base (P7)
+kb = ["chromadb>=0.5"]
+# Heal policy-as-code from YAML files (P6); JSON needs no extra dependency.
+policy = ["pyyaml>=6.0"]
+# Dev / test
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "hypothesis>=6.100",
+    "ruff>=0.4",
+    "litellm>=1.40",
+    "instructor>=1.3",
+    "opentelemetry-api>=1.25",
+    "opentelemetry-sdk>=1.25",
+    "fastapi>=0.111",
+    "httpx>=0.27",
+    "mcp>=1.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/healer", "tryn"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,36 @@
+# Tryn — composite GitHub Action.
+# Drop this into a workflow to report job outcomes to a Tryn server, which then
+# detects, diagnoses and (where safe) heals CI failures.
+#
+# Usage in a workflow:
+#   - uses: your-org/tryn-action@v1
+#     if: always()                       # report success AND failure
+#     with:
+#       endpoint: ${{ secrets.TRYN_ENDPOINT }}
+#       api-key:  ${{ secrets.TRYN_API_KEY }}
+#       status:   ${{ job.status }}
+name: "Tryn — self-healing CI reporter"
+description: "Report GitHub Actions job outcomes to a Tryn server for auto-healing."
+inputs:
+  endpoint:
+    description: "Tryn server base URL (e.g. https://tryn.example.com)."
+    required: true
+  api-key:
+    description: "Optional Tryn API key."
+    required: false
+    default: ""
+  status:
+    description: "Job status — pass ${{ job.status }}."
+    required: true
+runs:
+  using: "composite"
+  steps:
+    - name: Report job outcome to Tryn
+      shell: bash
+      env:
+        TRYN_ENDPOINT: ${{ inputs.endpoint }}
+        TRYN_API_KEY: ${{ inputs.api-key }}
+        TRYN_JOB_STATUS: ${{ inputs.status }}
+      run: |
+        python -m pip install --quiet tryn || pip install --quiet tryn
+        python -m tryn.cli github --status "$TRYN_JOB_STATUS"
